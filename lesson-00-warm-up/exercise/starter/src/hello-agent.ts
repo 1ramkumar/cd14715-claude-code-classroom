@@ -1,6 +1,5 @@
 /**
  * Warm-Up: Hello Agent SDK
- *
  * This script does the same thing you just did with Claude Code —
  * asks Claude to describe the repository — but from TypeScript
  * using the Claude Agent SDK.
@@ -11,13 +10,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 
 const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5-20250929";
 
-if (!model) {
-  throw new Error(
-    "ANTHROPIC_MODEL is not set. Make sure your environment variables are configured."
-  );
-}
-
-async function main() {
+async function main(): Promise<void> {
   console.log("=".repeat(60));
   console.log("  WARM-UP: Hello Agent SDK");
   console.log("  Asking Claude to describe this repository...");
@@ -33,15 +26,28 @@ async function main() {
     },
   });
 
+  let receivedResult = false;
+
   for await (const message of result) {
     if (message.type !== "result") continue;
+
+    receivedResult = true;
 
     if (message.subtype === "success") {
       console.log(message.result);
     } else {
-      console.error("Agent error:", message.errors?.join("\n"));
+      throw new Error(
+        `Agent execution failed: ${message.errors?.join("\n") || "Unknown error"}`
+      );
     }
+  }
+
+  if (!receivedResult) {
+    throw new Error("Agent finished without returning a result.");
   }
 }
 
-main().catch(console.error);
+main().catch((error: unknown) => {
+  console.error("Failed to run Hello Agent SDK:", error);
+  process.exitCode = 1;
+});
